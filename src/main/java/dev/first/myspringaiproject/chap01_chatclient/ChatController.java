@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
-import javax.swing.*;
 import java.util.Map;
 
 @RestController
@@ -71,7 +70,12 @@ public class ChatController {
      */
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> stream(@RequestParam String question) {
-
+        Flux<String> content = chatClient.prompt()
+                .system(KOREAN_SYSTEM_PROMPT) //스트리밍 응답을 한국어로 고정
+                .user(question)
+                .stream()
+                .content();
+        return content;
     }
 
 
