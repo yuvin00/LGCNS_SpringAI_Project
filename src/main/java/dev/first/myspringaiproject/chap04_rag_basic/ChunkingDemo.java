@@ -30,6 +30,7 @@ public class ChunkingDemo {
         System.out.println("=== 데모 (2) 청킹 비교 ===\n");
 
         List<Document> source = new TextReader(policyDoc).get();
+        //source.stream().mapToInt() => IntStream 의 sum()
         int totalChars = source.stream().mapToInt(d -> d.getText().length()).sum();
         System.out.printf("원본 문서: %d건, 총 %,d자%n%n", source.size(), totalChars);
 
@@ -41,7 +42,7 @@ public class ChunkingDemo {
                     .withMaxNumChunks(10000)                // 최대 생성 가능 Chunk 수
                     .withKeepSeparator(true)               // 구분자(Separator) 유지 여부
                     .build();
-
+            //Chunking
             List<Document> chunks = splitter.apply(source);
 
             double avgLen = chunks.stream().mapToInt(d -> d.getText().length()).average().orElse(0);
