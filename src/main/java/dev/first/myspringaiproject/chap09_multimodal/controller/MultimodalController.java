@@ -147,8 +147,8 @@ public class MultimodalController {
      * 테스트 방법
      *  1) 음성 파일 준비 — 아래 /api/tts 로 만든 speech.mp3 를 쓰면 편하다 (TTS → STT 왕복)
      *  2) PowerShell (Windows) / 터미널 (macOS · Linux) — (speech.mp3 가 있는 폴더에서 실행)
-     *     curl.exe -F "file=@speech.mp3" http://localhost:8080/api/stt
-     *     curl -F "file=@speech.mp3" http://localhost:8080/api/stt   ← macOS / Linux (터미널)
+     *     curl.exe -F "file=@samples/speech.mp3" http://localhost:8080/api/stt
+     *     curl -F "file=@samples/speech.mp3" http://localhost:8080/api/stt   ← macOS / Linux (터미널)
      *  3) Postman: POST, Body > form-data, key=file (타입 File), 음성 파일 선택
      *  4) 확인: 응답 JSON 의 text 가 TTS 에 넣은 문장과 같은지
      *  5) 입력 검증: 확장자가 음성이 아닌 파일 → 400
