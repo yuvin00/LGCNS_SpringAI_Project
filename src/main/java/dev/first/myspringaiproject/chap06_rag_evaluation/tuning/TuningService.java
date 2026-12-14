@@ -120,6 +120,14 @@ public class TuningService {
             vectorStore.add(chunks);
 
             // ③ 결과 요약 — 크기가 클수록 청크 개수는 줄고 평균 글자 수는 늘어나는 것을 확인
+            /*
+                "chunkSize_200": {
+                "policyChunks": 11,
+                "contractChunks": 30,
+                "avgChars": 611,
+                "chunks": 41
+            }
+             */
             double avgLen = chunks.stream().mapToInt(d -> d.getText().length()).average().orElse(0);
             long policyCount = chunks.stream().filter(d -> SOURCE_POLICY.equals(d.getMetadata().get("source"))).count();
             result.put("chunkSize_" + size, Map.of(
@@ -178,9 +186,9 @@ public class TuningService {
             }
             List<Document> found = vectorStore.similaritySearch(
                     SearchRequest.builder()
-                            .query(question)
-                            .topK(topK)
-                            .filterExpression(filter.build())
+                            .query(question)    //질문
+                            .topK(topK)         //topK=1
+                            .filterExpression(filter.build())   //인사규정 또는 계약서
                             .build());
 
             List<Map<String, Object>> hits = found.stream()

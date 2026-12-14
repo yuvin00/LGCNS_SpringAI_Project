@@ -74,7 +74,7 @@ public class TuningController {
      *  ① http://localhost:8080/api/tuning/search?q=병가를 쓰면 월급은 얼마나 나오나요?&chunkSize=500&category=인사규정&topK=1&threshold=0.0
      *  ② http://localhost:8080/api/tuning/search?q=병가를 쓰면 월급은 얼마나 나오나요?&chunkSize=500&category=인사규정&topK=5&threshold=0.0
      *     → ①은 병가(제14조)가 든 청크 1개 (score ≈ 0.38)
-     *       ②는 score 0.38 / 0.30 / 0.16 / 0.16 순 — 아래 두 개는 무관한 조항(노이즈)
+     *       ②는 score 0.38 / 0.30 / 0.16 / 0.15 순 — 아래 두 개는 무관한 조항(노이즈)
      *       (chunkSize=500 청크가 문서 전체에 4개뿐이라 topK=5여도 4개)
      *       topK를 늘리면 근거는 많아지지만 노이즈와 토큰도 함께 늘어난다
      *
