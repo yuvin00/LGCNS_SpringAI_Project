@@ -36,6 +36,7 @@ public class ToolController {
     private static final String SYSTEM_PROMPT = """
             너는 친절한 고객 지원 도우미다.
             날씨나 주문 조회가 필요하면 반드시 제공된 도구를 사용해라.
+            주문 조회인 경우에 물어본 질문에 관련된 내용만 답변하고 그 이외의 내용은 답변하지 마세요.
             도구가 반환한 사실만으로 답하고, 추측하지 마라.""";
 
     private static final String MODE_WITH_TOOLS = "WITH-TOOLS";

@@ -43,6 +43,7 @@ public class OrderTools {
                     new Order("ORD-7701", "노트북 거치대", "결제완료", "손*지"))
     );
 
+    // demo.current-user=user-1024
     public OrderTools(@Value("${demo.current-user}") String currentUser) {
         this.currentUser = currentUser;
     }
