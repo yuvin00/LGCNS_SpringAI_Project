@@ -2,6 +2,7 @@ package dev.first.myspringaiproject.chap09_multimodal.controller;
 
 import dev.first.myspringaiproject.chap09_multimodal.service.AudioService;
 import dev.first.myspringaiproject.chap09_multimodal.service.ImageGenService;
+import dev.first.myspringaiproject.chap09_multimodal.service.UpstageOcrService;
 import dev.first.myspringaiproject.chap09_multimodal.service.VisionService;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -56,13 +57,16 @@ public class MultimodalController {
 
     private final ImageGenService imageGenService;
     private final VisionService visionService;
+    private final UpstageOcrService upstageOcrService;
     private final AudioService audioService;
 
     public MultimodalController(ImageGenService imageGenService,
                                 VisionService visionService,
+                                UpstageOcrService upstageOcrService,
                                 AudioService audioService) {
         this.imageGenService = imageGenService;
         this.visionService = visionService;
+        this.upstageOcrService = upstageOcrService;
         this.audioService = audioService;
     }
 
@@ -126,9 +130,11 @@ public class MultimodalController {
      *     curl.exe -F "file=@samples/emart.png" http://localhost:8080/api/vision/receipt
      *     curl -F "file=@samples/emart.png" http://localhost:8080/api/vision/receipt   ← macOS / Linux (터미널)
      *  2) Postman: POST, Body > form-data, key=file (타입 File), samples/emart.png 선택
-     *  3) 확인: 응답이 자연어가 아니라 JSON 객체인지
-     *     { "storeName": ..., "date": ..., "totalAmount": ..., "items": [...] }
-     *     → 영수증 이미지의 상호 · 날짜 · 합계와 비교 (chap02 구조화 응답과 같은 원리)
+     *  3) 확인: 응답이 자연어가 아니라 JSON 객체인지 (VisionService.ReceiptResult)
+     *     { "receipt": { "storeName", "date", "items": [{name, quantity, unitPrice, amount}], "subtotalAmount", "discountAmount", "totalAmount" },
+     *       "itemSum": 품목 금액 합, "verified": 합계 − 할인 = 결제금액 여부, "warnings": [...], "notes": [참고] }
+     *     → 영수증 이미지와 비교 + verified=false 면 warnings 로 판독 오류 위치 확인 (chap07 근거 검증과 같은 원리)
+     *     고해상도 예시: curl.exe -F "file=@samples/starbucks.jpg" http://localhost:8080/api/vision/receipt
      *  4) 입력 검증: 이미지가 아닌 파일 → 400
      */
     @PostMapping("/api/vision/receipt")
@@ -142,13 +148,36 @@ public class MultimodalController {
     }
 
     /**
+     * S7 확장 — 영수증 → 구조화 객체 (OCR 방식: Upstage OCR 이 읽고, LLM 이 구조화)
+     * /api/vision/receipt (Vision 방식) 과 같은 응답 형식(ReceiptResult)이라 결과를 바로 비교할 수 있다.
+     *
+     * 테스트 방법 (.env 에 UPSTAGE_API_KEY 필요)
+     *  curl.exe -F "file=@samples/starbucks.jpg" http://localhost:8080/api/vision/receipt-ocr
+     *  curl -F "file=@samples/emart.png" http://localhost:8080/api/vision/receipt-ocr   ← macOS / Linux
+     *  응답에 ocrText 가 포함된다 → 오류가 "읽기(OCR)" 단계인지 "해석(LLM)" 단계인지 구분할 수 있다
+     */
+    @PostMapping("/api/vision/receipt-ocr")
+    public ResponseEntity<?> extractReceiptViaOcr(@RequestParam("file") MultipartFile file) {
+        String error = validateImage(file);
+        if (error != null) {
+            return badRequest(error);
+        }
+        String ocrText = upstageOcrService.readText(file.getResource());          // ① 읽기 (OCR)
+        VisionService.ReceiptResult result = visionService.extractReceiptFromText(ocrText);  // ② 구조화 + ③ 검증
+        Map<String, Object> body = new HashMap<>();
+        body.put("result", result);
+        body.put("ocrText", ocrText);
+        return ResponseEntity.ok(body);
+    }
+
+    /**
      * S8 STT — 음성 파일 → 텍스트 (AudioTranscriptionModel, whisper-1, language=ko)
      *
      * 테스트 방법
      *  1) 음성 파일 준비 — 아래 /api/tts 로 만든 speech.mp3 를 쓰면 편하다 (TTS → STT 왕복)
      *  2) PowerShell (Windows) / 터미널 (macOS · Linux) — (speech.mp3 가 있는 폴더에서 실행)
-     *     curl.exe -F "file=@samples/speech.mp3" http://localhost:8080/api/stt
-     *     curl -F "file=@samples/speech.mp3" http://localhost:8080/api/stt   ← macOS / Linux (터미널)
+     *     curl.exe -F "file=@speech.mp3" http://localhost:8080/api/stt
+     *     curl -F "file=@speech.mp3" http://localhost:8080/api/stt   ← macOS / Linux (터미널)
      *  3) Postman: POST, Body > form-data, key=file (타입 File), 음성 파일 선택
      *  4) 확인: 응답 JSON 의 text 가 TTS 에 넣은 문장과 같은지
      *  5) 입력 검증: 확장자가 음성이 아닌 파일 → 400
